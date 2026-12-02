@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/Karasu-Lab/WorkersDeploy/compare/v4.0.0...v4.0.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* fetch tags before moving the major tag ([9172e89](https://github.com/Karasu-Lab/WorkersDeploy/commit/9172e89250280fa0d3b1856deffc7f397d5fcc13))
+
 ## [4.0.0](https://github.com/Karasu-Lab/WorkersDeploy/compare/v3.0.1...v4.0.0) (2026-12-02)
 
 
