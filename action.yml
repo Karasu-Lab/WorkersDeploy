@@ -179,7 +179,37 @@ runs:
         done
         git push
 
+    - name: Remove the preinstalled toolchains of a Laravel Rust app
+      if: steps.detect.outputs.project-type == 'laravel-rust'
+      shell: bash
+      run: |
+        sudo rm -rf \
+          /usr/share/dotnet \
+          /usr/local/lib/android \
+          /usr/local/.ghcup \
+          /opt/ghc \
+          /usr/local/share/boost \
+          "$HOME/.cargo" \
+          "$HOME/.rustup"
+
+    - name: Install Nix for a Laravel Rust app
+      if: steps.detect.outputs.project-type == 'laravel-rust'
+      uses: cachix/install-nix-action@v31
+
+    - name: Set up the Nix environment of a Laravel Rust app
+      if: steps.detect.outputs.project-type == 'laravel-rust'
+      shell: bash
+      working-directory: ${{ inputs.app-path }}
+      run: nix develop --command true
+
+    - name: Install dependencies of a Laravel Rust app
+      if: steps.detect.outputs.project-type == 'laravel-rust'
+      shell: bash
+      working-directory: ${{ inputs.app-path }}
+      run: nix develop --command pnpm install --frozen-lockfile
+
     - name: Install dependencies
+      if: steps.detect.outputs.project-type != 'laravel-rust'
       shell: bash
       env:
         NODE_AUTH_TOKEN: ${{ github.token }}
@@ -192,20 +222,26 @@ runs:
           pnpm install --frozen-lockfile
         fi
 
+    - name: Build a Laravel Rust app
+      if: steps.detect.outputs.project-type == 'laravel-rust'
+      shell: bash
+      working-directory: ${{ inputs.app-path }}
+      run: nix develop --command pnpm run build:worker
+
     - name: Build a Next.js app
-      if: steps.detect.outputs.project-type == 'nextjs'
+      if: steps.detect.outputs.project-type == 'next-js'
       shell: bash
       working-directory: ${{ inputs.app-path }}
       run: pnpm exec opennextjs-cloudflare build
 
     - name: Populate the OpenNext cache
-      if: steps.detect.outputs.project-type == 'nextjs'
+      if: steps.detect.outputs.project-type == 'next-js'
       shell: bash
       working-directory: ${{ inputs.app-path }}
       run: pnpm exec opennextjs-cloudflare populateCache local
 
     - name: Build an ElysiaJS app
-      if: steps.detect.outputs.project-type == 'elysia'
+      if: steps.detect.outputs.project-type == 'elysiajs'
       shell: bash
       working-directory: ${{ inputs.app-path }}
       run: pnpm exec vite build
@@ -226,6 +262,7 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         HAS_VARS: ${{ steps.environment.outputs.has-vars }}
         HAS_SECRETS: ${{ steps.environment.outputs.has-secrets }}
+        USE_NIX: ${{ steps.detect.outputs.project-type == 'laravel-rust' }}
       run: node "$ACTION_PATH/scripts/bin/deploy.ts"
 
     - name: Remove the worker secrets that are no longer provided
@@ -236,4 +273,5 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
         HAS_SECRETS: ${{ steps.environment.outputs.has-secrets }}
         RESET_SECRETS: ${{ inputs.reset-secrets }}
+        USE_NIX: ${{ steps.detect.outputs.project-type == 'laravel-rust' }}
       run: node "$ACTION_PATH/scripts/bin/sync-secrets.ts"
