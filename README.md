@@ -9,14 +9,20 @@ the app repository's own `pnpm-lock.yaml`.
 ## Flow
 
 1. Checks out the calling repository.
-2. Detects the project type from `package.json` and branches the build:
-   - **Next.js** (`next` dependency): exports the public variables from
+2. Detects the project type from `package.json` and `Cargo.toml` and
+   branches the build:
+   - **laravel-rust** (`laravel-rust` dependency in `Cargo.toml`): removes
+     the preinstalled toolchains of the runner, installs Nix, and runs
+     the dependency install and `pnpm run build:worker` inside the
+     repository's `nix develop` environment. The deployment and the secrets
+     sync run in the same environment.
+   - **next-js** (`next` dependency): exports the public variables from
      `wrangler.jsonc` for the target environment, then builds with
      OpenNext (`opennextjs-cloudflare build`) and populates the OpenNext
      cache (`opennextjs-cloudflare populateCache local`), which places
      prerendered pages into the static assets for apps that use the
      static assets incremental cache and is a no-op for the rest.
-   - **ElysiaJS** (`elysia` dependency): builds with Vite (`vite build`).
+   - **elysiajs** (`elysia` dependency): builds with Vite (`vite build`).
    - Anything else: runs the app's `build` script if it has one.
 3. Keeps the lockfile in step before installing: `pnpm install
    --lockfile-only` runs first and any change is committed back to the

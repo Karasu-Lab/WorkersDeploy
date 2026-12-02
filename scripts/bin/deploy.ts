@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { run } from '../src/command.ts';
 import { input } from '../src/github.ts';
 import { parseObject, stringValues } from '../src/json.ts';
 
@@ -13,4 +13,4 @@ if (input('HAS_VARS') === 'true') {
 if (input('HAS_SECRETS') === 'true') {
   args.push('--secrets-file', input('SECRETS_FILE'));
 }
-execFileSync('pnpm', args, { stdio: 'inherit' });
+run('pnpm', args, { encoding: 'utf8', stdio: 'inherit' });
