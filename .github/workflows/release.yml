@@ -6,31 +6,29 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: release
 
-env:
-  MAJOR: "3"
-
 jobs:
-  release:
+  release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: googleapis/release-please-action@v4
+        id: release
         with:
-          fetch-depth: 0
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
 
-      - name: Tag the release and move the major tag
+      - uses: actions/checkout@v4
+        if: steps.release.outputs.release_created == 'true'
+
+      - name: Move the major tag
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          MAJOR: ${{ steps.release.outputs.major }}
+          TAG: ${{ steps.release.outputs.tag_name }}
         run: |
-          if [ -n "$(git tag --points-at HEAD --list "v${MAJOR}.*.*")" ]; then
-            exit 0
-          fi
-          LATEST=$(git tag --list "v${MAJOR}.*.*" --sort=-v:refname | head -n 1)
-          LATEST=${LATEST:-v${MAJOR}.0.-1}
-          IFS=. read -r _ MINOR PATCH <<< "$LATEST"
-          NEXT="v${MAJOR}.${MINOR}.$((PATCH + 1))"
-          git tag "$NEXT"
-          git tag -f "v${MAJOR}"
-          git push origin "$NEXT"
+          git tag -f "v${MAJOR}" "$TAG"
           git push --force origin "v${MAJOR}"
